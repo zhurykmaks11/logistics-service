@@ -1,0 +1,379 @@
+{
+  "info": {
+    "name": "Logistics Service (Lab 1 - Spring Security)",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "description": "Повна колекція Postman для тестування та захисту Лабораторної роботи №1 (Spring Security + Keycloak + PostgreSQL).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "keycloakUrl",
+      "value": "http://localhost:8484",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Автентифікація (Отримання токенів)",
+      "item": [
+        {
+          "name": "1.1 Отримати токен ADMIN (admin123)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set(\"jwt_token\", jsonData.access_token);",
+                  "    console.log(\"ADMIN токен збережено у змінну jwt_token!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "client_id", "value": "logistics-client", "type": "text" },
+                { "key": "client_secret", "value": "logistics-secret-123", "type": "text" },
+                { "key": "grant_type", "value": "password", "type": "text" },
+                { "key": "username", "value": "admin", "type": "text" },
+                { "key": "password", "value": "admin123", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/logistics-realm/protocol/openid-connect/token",
+              "host": ["{{keycloakUrl}}"],
+              "path": ["realms", "logistics-realm", "protocol", "openid-connect", "token"]
+            },
+            "description": "Отримує JWT токен для admin і автоматично записує його в змінну колекції jwt_token."
+          }
+        },
+        {
+          "name": "1.2 Отримати токен DISPATCHER (dispatcher123)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set(\"jwt_token\", jsonData.access_token);",
+                  "    console.log(\"DISPATCHER токен збережено у змінну jwt_token!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "client_id", "value": "logistics-client", "type": "text" },
+                { "key": "client_secret", "value": "logistics-secret-123", "type": "text" },
+                { "key": "grant_type", "value": "password", "type": "text" },
+                { "key": "username", "value": "dispatcher", "type": "text" },
+                { "key": "password", "value": "dispatcher123", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/logistics-realm/protocol/openid-connect/token",
+              "host": ["{{keycloakUrl}}"],
+              "path": ["realms", "logistics-realm", "protocol", "openid-connect", "token"]
+            },
+            "description": "Отримує JWT токен для dispatcher."
+          }
+        },
+        {
+          "name": "1.3 Отримати токен VIEWER (viewer123)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set(\"jwt_token\", jsonData.access_token);",
+                  "    console.log(\"VIEWER токен збережено у змінну jwt_token!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "client_id", "value": "logistics-client", "type": "text" },
+                { "key": "client_secret", "value": "logistics-secret-123", "type": "text" },
+                { "key": "grant_type", "value": "password", "type": "text" },
+                { "key": "username", "value": "viewer", "type": "text" },
+                { "key": "password", "value": "viewer123", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/logistics-realm/protocol/openid-connect/token",
+              "host": ["{{keycloakUrl}}"],
+              "path": ["realms", "logistics-realm", "protocol", "openid-connect", "token"]
+            },
+            "description": "Отримує JWT токен для viewer."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Інформація про поточного користувача",
+      "item": [
+        {
+          "name": "2.1 Перевірка автентифікації (/api/v1/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. CRUD Вантажів (AC 1 & AC 5)",
+      "item": [
+        {
+          "name": "3.1 Отримати всі вантажі",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "3.2 Отримати вантаж за ID (1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments", "1"]
+            }
+          }
+        },
+        {
+          "name": "3.3 Отримати за трекінг-номером (TRK-KYV-1001)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/tracking/TRK-KYV-1001",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments", "tracking", "TRK-KYV-1001"]
+            }
+          }
+        },
+        {
+          "name": "3.4 Створити новий вантаж (DISPATCHER або ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trackingNumber\": \"TRK-POSTMAN-99\",\n  \"senderLocation\": \"Дніпро, Склад 4\",\n  \"destination\": \"Одеса, Порт\",\n  \"weight\": 84.5,\n  \"cargoType\": \"FRAGILE\",\n  \"assignedDriver\": \"Коваленко Петро\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "3.5 Оновити інформацію про вантаж (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destination\": \"Ужгород, Хаб Захід\",\n  \"weight\": 90.0,\n  \"cargoType\": \"HAZARDOUS\",\n  \"assignedDriver\": \"Сидоренко Василь\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments", "1"]
+            }
+          }
+        },
+        {
+          "name": "3.6 Змінити статус вантажу (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_TRANSIT\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/1/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments", "1", "status"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Демонстрація AC 6 (Обмеження SecurityFilterChain)",
+      "item": [
+        {
+          "name": "4.1 GET /api/v1/admin/stats з токеном ADMIN (Очікується 200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "stats"]
+            },
+            "description": "Виконайте спочатку запит 1.1 (Отримати токен ADMIN), а потім цей запит. Має повернути 200 OK."
+          }
+        },
+        {
+          "name": "4.2 GET /api/v1/admin/stats з токеном VIEWER (Очікується 403 Forbidden)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "stats"]
+            },
+            "description": "Виконайте спочатку запит 1.3 (Отримати токен VIEWER), а потім цей запит. Має повернути 403 Forbidden без заходу в контролер."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Демонстрація AC 7 (Обмеження @PreAuthorize)",
+      "item": [
+        {
+          "name": "5.1 DELETE вантажу з токеном DISPATCHER (Очікується 403 Forbidden)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments", "1"]
+            },
+            "description": "Запит відхиляється на рівні ShipmentService методом deleteShipment з @PreAuthorize(\"hasRole('ADMIN')\")."
+          }
+        },
+        {
+          "name": "5.2 DELETE вантажу з токеном ADMIN (Очікується 204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments", "2"]
+            },
+            "description": "Успішне видалення вантажу адміністратором."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Валідація DTO (400 Bad Request)",
+      "item": [
+        {
+          "name": "6.1 Створення з некоректними даними (Очікується 400 Bad Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trackingNumber\": \"\",\n  \"senderLocation\": \"\",\n  \"destination\": \"\",\n  \"weight\": -15.0,\n  \"cargoType\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            },
+            "description": "Повертає валідаційні помилки відповідно до Jakarta Validation."
+          }
+        }
+      ]
+    }
+  ]
+}

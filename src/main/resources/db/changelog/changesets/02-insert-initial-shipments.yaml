@@ -1,0 +1,95 @@
+databaseChangeLog:
+  - changeSet:
+      id: 02-insert-initial-shipments
+      author: student
+      changes:
+        - insert:
+            tableName: shipments
+            columns:
+              - column:
+                  name: tracking_number
+                  value: "TRK-KYV-1001"
+              - column:
+                  name: sender_location
+                  value: "Київ, вул. Антоновича 45"
+              - column:
+                  name: destination
+                  value: "Львів, вул. Городоцька 120"
+              - column:
+                  name: weight
+                  valueNumeric: 14.50
+              - column:
+                  name: cargo_type
+                  value: "FRAGILE"
+              - column:
+                  name: status
+                  value: "IN_TRANSIT"
+              - column:
+                  name: assigned_driver
+                  value: "Олександр Коваленко"
+              - column:
+                  name: created_at
+                  valueComputed: "CURRENT_TIMESTAMP"
+              - column:
+                  name: updated_at
+                  valueComputed: "CURRENT_TIMESTAMP"
+        - insert:
+            tableName: shipments
+            columns:
+              - column:
+                  name: tracking_number
+                  value: "TRK-ODS-2002"
+              - column:
+                  name: sender_location
+                  value: "Одеса, Морський порт"
+              - column:
+                  name: destination
+                  value: "Київ, вул. Кільцева 4"
+              - column:
+                  name: weight
+                  valueNumeric: 420.00
+              - column:
+                  name: cargo_type
+                  value: "STANDARD"
+              - column:
+                  name: status
+                  value: "CREATED"
+              - column:
+                  name: assigned_driver
+                  value: "Василь Бондар"
+              - column:
+                  name: created_at
+                  valueComputed: "CURRENT_TIMESTAMP"
+              - column:
+                  name: updated_at
+                  valueComputed: "CURRENT_TIMESTAMP"
+        - insert:
+            tableName: shipments
+            columns:
+              - column:
+                  name: tracking_number
+                  value: "TRK-DNK-3003"
+              - column:
+                  name: sender_location
+                  value: "Дніпро, пр. Слобожанський 12"
+              - column:
+                  name: destination
+                  value: "Харків, вул. Сумська 88"
+              - column:
+                  name: weight
+                  valueNumeric: 5.20
+              - column:
+                  name: cargo_type
+                  value: "PERISHABLE"
+              - column:
+                  name: status
+                  value: "DELIVERED"
+              - column:
+                  name: assigned_driver
+                  value: "Максим Шевченко"
+              - column:
+                  name: created_at
+                  valueComputed: "CURRENT_TIMESTAMP"
+              - column:
+                  name: updated_at
+                  valueComputed: "CURRENT_TIMESTAMP"

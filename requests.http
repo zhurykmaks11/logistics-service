@@ -1,0 +1,173 @@
+### ====================================================================
+### Лабораторна робота №1: Spring Security (OIDC + JWT)
+### Предметна область: Логістика та складський облік (Warehouse & Fleet)
+### ====================================================================
+
+@host = http://localhost:8080
+@keycloak = http://localhost:8484/realms/logistics-realm/protocol/openid-connect/token
+@clientId = logistics-client
+@clientSecret = logistics-secret-123
+
+### ====================================================================
+### 1. ОТРИМАННЯ JWT ТОКЕНІВ З KEYCLOAK (Password Grant)
+### ====================================================================
+
+### 1.1 Отримати JWT токен для ADMIN (admin / admin123)
+# @name getAdminToken
+POST {{keycloak}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&client_secret={{clientSecret}}&username=admin&password=admin123&scope=openid
+
+> {%
+    client.global.set("admin_token", response.body.access_token);
+%}
+
+### 1.2 Отримати JWT токен для DISPATCHER (dispatcher / dispatcher123)
+# @name getDispatcherToken
+POST {{keycloak}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&client_secret={{clientSecret}}&username=dispatcher&password=dispatcher123&scope=openid
+
+> {%
+    client.global.set("dispatcher_token", response.body.access_token);
+%}
+
+### 1.3 Отримати JWT токен для VIEWER (viewer / viewer123)
+# @name getViewerToken
+POST {{keycloak}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&client_secret={{clientSecret}}&username=viewer&password=viewer123&scope=openid
+
+> {%
+    client.global.set("viewer_token", response.body.access_token);
+%}
+
+
+### ====================================================================
+### 2. ПЕРЕВІРКА ПРОФІЛЮ ТА АВТЕНТИФІКАЦІЇ (AC 5: Прямий API-запит)
+### ====================================================================
+
+### 2.1 Отримати дані поточного користувача через JWT токен
+GET {{host}}/api/v1/auth/me
+Authorization: Bearer {{admin_token}}
+
+
+### ====================================================================
+### 3. БАЗОВИЙ CRUD ВАНТАЖІВ (AC 1)
+### ====================================================================
+
+### 3.1 Читання всіх вантажів (доступно VIEWER, DISPATCHER, ADMIN)
+GET {{host}}/api/v1/shipments
+Authorization: Bearer {{viewer_token}}
+
+### 3.2 Читання вантажу за ID
+GET {{host}}/api/v1/shipments/1
+Authorization: Bearer {{viewer_token}}
+
+### 3.3 Читання вантажу за унікальним трекінг-номером
+GET {{host}}/api/v1/shipments/tracking/TRK-KYV-1001
+Authorization: Bearer {{viewer_token}}
+
+### 3.4 Створення нового вантажу (DISPATCHER або ADMIN)
+# @name createShipment
+POST {{host}}/api/v1/shipments
+Authorization: Bearer {{dispatcher_token}}
+Content-Type: application/json
+
+{
+  "trackingNumber": "TRK-LVV-5501",
+  "senderLocation": "Львів, Склад №3",
+  "destination": "Вінниця, Відділення №12",
+  "weight": 35.8,
+  "cargoType": "STANDARD",
+  "assignedDriver": "Андрій Мельник"
+}
+
+### 3.5 Оновлення інформації про вантаж (DISPATCHER або ADMIN)
+PUT {{host}}/api/v1/shipments/1
+Authorization: Bearer {{dispatcher_token}}
+Content-Type: application/json
+
+{
+  "senderLocation": "Київ, Центральний Термінал",
+  "destination": "Львів, Головний Розподільчий Центр",
+  "weight": 16.20,
+  "cargoType": "FRAGILE",
+  "status": "IN_TRANSIT",
+  "assignedDriver": "Олександр Коваленко (Екіпаж 1)"
+}
+
+### 3.6 Оновлення статусу вантажу (DISPATCHER або ADMIN)
+PATCH {{host}}/api/v1/shipments/1/status
+Authorization: Bearer {{dispatcher_token}}
+Content-Type: application/json
+
+{
+  "status": "DELIVERED"
+}
+
+### 3.7 Валідація даних при створенні (400 Bad Request)
+POST {{host}}/api/v1/shipments
+Authorization: Bearer {{dispatcher_token}}
+Content-Type: application/json
+
+{
+  "trackingNumber": "",
+  "senderLocation": "",
+  "destination": "",
+  "weight": -5.0,
+  "cargoType": "STANDARD"
+}
+
+
+### ====================================================================
+### 4. AC 6: ОБМЕЖЕННЯ ДОСТУПУ НА РІВНІ SecurityFilterChain
+###    Шлях /api/v1/admin/** захищено виключно для ролі ADMIN.
+### ====================================================================
+
+### 4.1 Запит від VIEWER -> Очікується 403 Forbidden (відхилено SecurityFilterChain)
+GET {{host}}/api/v1/admin/stats
+Authorization: Bearer {{viewer_token}}
+
+### 4.2 Запит від DISPATCHER -> Очікується 403 Forbidden (відхилено SecurityFilterChain)
+GET {{host}}/api/v1/admin/stats
+Authorization: Bearer {{dispatcher_token}}
+
+### 4.3 Запит від ADMIN -> Очікується 200 OK з даними статистики
+GET {{host}}/api/v1/admin/stats
+Authorization: Bearer {{admin_token}}
+
+
+### ====================================================================
+### 5. AC 7: ОБМЕЖЕННЯ ДОСТУПУ ЧЕРЕЗ @PreAuthorize
+###    Метод deleteShipment анотовано @PreAuthorize("hasRole('ADMIN')").
+###    Метод createShipment анотовано @PreAuthorize("hasAnyRole('DISPATCHER', 'ADMIN')").
+### ====================================================================
+
+### 5.1 Спроба видалити вантаж роллю VIEWER -> Очікується 403 Forbidden (@PreAuthorize)
+DELETE {{host}}/api/v1/shipments/2
+Authorization: Bearer {{viewer_token}}
+
+### 5.2 Спроба видалити вантаж роллю DISPATCHER -> Очікується 403 Forbidden (@PreAuthorize)
+DELETE {{host}}/api/v1/shipments/2
+Authorization: Bearer {{dispatcher_token}}
+
+### 5.3 Спроба створити вантаж роллю VIEWER -> Очікується 403 Forbidden (@PreAuthorize)
+POST {{host}}/api/v1/shipments
+Authorization: Bearer {{viewer_token}}
+Content-Type: application/json
+
+{
+  "trackingNumber": "TRK-ILLEGAL-999",
+  "senderLocation": "Хаб 1",
+  "destination": "Хаб 2",
+  "weight": 10.0,
+  "cargoType": "STANDARD"
+}
+
+### 5.4 Видалення вантажу роллю ADMIN -> Очікується 204 No Content
+DELETE {{host}}/api/v1/shipments/2
+Authorization: Bearer {{admin_token}}

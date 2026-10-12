@@ -1,0 +1,95 @@
+{
+  "realm": "logistics-realm",
+  "enabled": true,
+  "registrationAllowed": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Administrator with full system access"
+      },
+      {
+        "name": "DISPATCHER",
+        "description": "Logistics Dispatcher managing shipments and routes"
+      },
+      {
+        "name": "VIEWER",
+        "description": "Viewer with read-only access to shipments"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "logistics-client",
+      "name": "Logistics Service Client",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "logistics-secret-123",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "http://127.0.0.1:8080/*"
+      ],
+      "webOrigins": [
+        "*"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@logistics.local",
+      "firstName": "Admin",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "dispatcher",
+      "enabled": true,
+      "email": "dispatcher@logistics.local",
+      "firstName": "Dispatcher",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dispatcher123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "DISPATCHER"
+      ]
+    },
+    {
+      "username": "viewer",
+      "enabled": true,
+      "email": "viewer@logistics.local",
+      "firstName": "Viewer",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "viewer123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "VIEWER"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Складський облік вантажів</title>
+    <style>
+        body { font-family: sans-serif; margin: 30px; background-color: #f4f6f8; }
+        .card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f0f0f0; }
+        button { cursor: pointer; padding: 6px 12px; margin: 2px; border: none; border-radius: 4px; background: #007bff; color: white; }
+        button.danger { background: #dc3545; }
+        button.secondary { background: #6c757d; }
+        input, select { padding: 6px; margin: 4px; border: 1px solid #ccc; border-radius: 4px; }
+        .badge { background: #e2e3e5; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card header">
+    <div>
+        <h2>Логістика та складський облік</h2>
+        <p>Користувач: <b id="userLogin">...</b> | Ролі: <span id="userRoles" class="badge">...</span></p>
+    </div>
+    <div>
+        <button class="secondary" onclick="checkAdminStats()">📊 Статистика (AC 6)</button>
+        <button class="danger" onclick="logout()">Вийти</button>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Створити новий вантаж (DISPATCHER / ADMIN)</h3>
+    <form id="shipmentForm" onsubmit="createShipment(event)">
+        <input type="text" id="trackNum" placeholder="Трекінг-номер (напр. TRK-7701)" required>
+        <input type="text" id="sender" placeholder="Звідки (Київ)" required>
+        <input type="text" id="dest" placeholder="Куди (Львів)" required>
+        <input type="number" step="0.1" id="weight" placeholder="Вага (кг)" required>
+        <select id="cargoType">
+            <option value="STANDARD">STANDARD</option>
+            <option value="FRAGILE">FRAGILE</option>
+            <option value="PERISHABLE">PERISHABLE</option>
+            <option value="HAZARDOUS">HAZARDOUS</option>
+        </select>
+        <input type="text" id="driver" placeholder="Водій (необов'язково)">
+        <button type="submit">+ Додати</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Список вантажів на складі</h3>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Трекінг</th>
+            <th>Звідки</th>
+            <th>Куди</th>
+            <th>Вага (кг)</th>
+            <th>Тип</th>
+            <th>Статус</th>
+            <th>Водій</th>
+            <th>Дії</th>
+        </tr>
+        </thead>
+        <tbody id="shipmentsTable">
+        <tr><td colspan="9" style="text-align:center;">Завантаження...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    let token = null;
+
+    async function init() {
+        try {
+            const res = await fetch('/api/v1/auth/me');
+            if (res.ok) {
+                const user = await res.json();
+                token = user.token;
+                document.getElementById('userLogin').textContent = user.username || 'user';
+                document.getElementById('userRoles').textContent = (user.roles || []).join(', ');
+            }
+        } catch (err) {
+            console.error('Помилка отримання даних користувача:', err);
+        }
+        loadShipments();
+    }
+
+    function headers() {
+        const h = { 'Content-Type': 'application/json' };
+        if (token) {
+            h['Authorization'] = 'Bearer ' + token;
+        }
+        return h;
+    }
+
+    // 2. Отримання списку вантажів
+    async function loadShipments() {
+        try {
+            const res = await fetch('/api/v1/shipments', { headers: headers() });
+            const tbody = document.getElementById('shipmentsTable');
+            if (!res.ok) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:red;">Помилка завантаження (HTTP ${res.status}). Перевірте авторизацію.</td></tr>`;
+                return;
+            }
+            const data = await res.json();
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">Немає зареєстрованих вантажів</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td><b>${s.trackingNumber}</b></td>
+                    <td>${s.senderLocation}</td>
+                    <td>${s.destination}</td>
+                    <td>${s.weight}</td>
+                    <td>${s.cargoType}</td>
+                    <td><span class="badge">${s.status}</span></td>
+                    <td>${s.assignedDriver || '-'}</td>
+                    <td>
+                        <button onclick="changeStatus(${s.id})">Статус</button>
+                        <button class="danger" onclick="deleteShipment(${s.id})">Видалити</button>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            console.error(err);
+            document.getElementById('shipmentsTable').innerHTML = '<tr><td colspan="9" style="text-align:center; color:red;">Мережева помилка при завантаженні</td></tr>';
+        }
+    }
+
+    // 3. Створення нового вантажу (POST)
+    async function createShipment(e) {
+        e.preventDefault();
+        const payload = {
+            trackingNumber: document.getElementById('trackNum').value,
+            senderLocation: document.getElementById('sender').value,
+            destination: document.getElementById('dest').value,
+            weight: parseFloat(document.getElementById('weight').value),
+            cargoType: document.getElementById('cargoType').value,
+            assignedDriver: document.getElementById('driver').value || null
+        };
+
+        const res = await fetch('/api/v1/shipments', {
+            method: 'POST',
+            headers: headers(),
+            body: JSON.stringify(payload)
+        });
+
+        if (res.status === 403) alert('⛔ 403 Forbidden: Тільки DISPATCHER або ADMIN можуть додавати вантаж (@PreAuthorize)!');
+        else if (!res.ok) alert('Помилка: ' + res.status);
+        else {
+            document.getElementById('shipmentForm').reset();
+            loadShipments();
+        }
+    }
+
+    // 4. Оновлення статусу (PATCH)
+    async function changeStatus(id) {
+        const newStatus = prompt('Введіть новий статус (CREATED, IN_TRANSIT, DELIVERED, CANCELLED):', 'DELIVERED');
+        if (!newStatus) return;
+
+        const res = await fetch('/api/v1/shipments/' + id + '/status', {
+            method: 'PATCH',
+            headers: headers(),
+            body: JSON.stringify({ status: newStatus.trim().toUpperCase() })
+        });
+
+        if (res.status === 403) alert('⛔ 403 Forbidden: Тільки DISPATCHER або ADMIN можуть оновлювати статус!');
+        else if (!res.ok) alert('Помилка: ' + res.status);
+        else loadShipments();
+    }
+
+    // 5. Видалення вантажу (DELETE - перевірка AC 7)
+    async function deleteShipment(id) {
+        if (!confirm('Видалити вантаж #' + id + '?')) return;
+
+        const res = await fetch('/api/v1/shipments/' + id, {
+            method: 'DELETE',
+            headers: headers()
+        });
+
+        if (res.status === 403) alert('⛔ 403 Forbidden: Заблоковано @PreAuthorize("hasRole(\'ADMIN\')")! Тільки ADMIN може видаляти.');
+        else if (!res.ok) alert('Помилка видалення: ' + res.status);
+        else loadShipments();
+    }
+
+    // 6. Перевірка адмін-статистики (перевірка AC 6)
+    async function checkAdminStats() {
+        const res = await fetch('/api/v1/admin/stats', { headers: headers() });
+        if (res.status === 403) {
+            alert('⛔ 403 Forbidden: Шлях /api/v1/admin/** захищено на рівні SecurityFilterChain тільки для ADMIN!');
+        } else if (res.ok) {
+            const data = await res.json();
+            alert('✅ Доступ дозволено!\nВсього вантажів: ' + data.totalShipments);
+        }
+    }
+
+    // 7. Вихід із системи (OIDC RP-Initiated Logout)
+    function logout() {
+        window.location.href = '/logout';
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
