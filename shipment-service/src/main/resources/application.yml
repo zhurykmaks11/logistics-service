@@ -1,0 +1,78 @@
+# ЛР7: shipment-service — власний application.yml і власний порт
+server:
+  port: 8080
+
+spring:
+  application:
+    name: shipment-service
+
+  # PostgreSQL з docker compose
+  datasource:
+    url: jdbc:postgresql://localhost:5432/logistics_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+
+  # Liquibase-міграції
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  security:
+    oauth2:
+      # OAuth2 Client (OIDC login для UI)
+      client:
+        registration:
+          keycloak:
+            client-id: logistics-client
+            client-secret: logistics-secret-123
+            scope: openid,profile,email,roles
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:8484/realms/logistics-realm
+            user-name-attribute: preferred_username
+      # OAuth2 Resource Server (JWT для API)
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8484/realms/logistics-realm
+
+  # ЛР6: Quartz Scheduler з JDBC job store (розклад зберігається в PostgreSQL)
+  quartz:
+    job-store-type: jdbc
+    jdbc:
+      # Таблиці QRTZ_* створює Liquibase (changeset 03), Spring Boot їх не чіпає
+      initialize-schema: never
+    # При старті нової версії визначення jobs/triggers з QuartzJobsConfig перезаписують збережені (без дублів)
+    overwrite-existing-jobs: true
+    properties:
+      org.quartz.scheduler.instanceName: logistics-scheduler
+      org.quartz.scheduler.instanceId: AUTO
+      org.quartz.jobStore.driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+      org.quartz.jobStore.tablePrefix: QRTZ_
+      # Кілька екземплярів ділять один розклад: кожен запуск виконує лише один вузол
+      org.quartz.jobStore.isClustered: true
+      # У JobDataMap лише рядки (без Java-серіалізації в BLOB)
+      org.quartz.jobStore.useProperties: true
+      # Запуск, що запізнився більше ніж на 60 с, вважається пропущеним (misfire)
+      org.quartz.jobStore.misfireThreshold: 60000
+      org.quartz.threadPool.threadCount: 2
+
+# ЛР7: адреса pricing-service (у Docker задається змінною PRICING_URL)
+pricing:
+  base-url: ${PRICING_URL:http://localhost:8081}
+  timeout-ms: 2000
+
+logging:
+  level:
+    org.springframework.security: INFO
+    org.example.logisticsservice: DEBUG

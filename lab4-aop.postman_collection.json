@@ -1,0 +1,647 @@
+{
+  "info": {
+    "name": "Logistics Service — ЛР4 AOP",
+    "_postman_id": "4a0b4c4d-0e4f-4a4b-9c4d-0000000000a4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Перевірка аспектів ЛР4 через REST.\n\nЩо дивитися: результат тестів у Postman (вкладка Test Results) і КОНСОЛЬ ЗАСТОСУНКУ (де запущено ./mvnw spring-boot:run): рядки AUDIT / UNIQUE VIOLATION.\n\nПорядок: спершу папка 1 (токени), потім 2 і 3. Можна запустити всю колекцію через Run collection.\n\n@RetryOnTransientFailure і self-invocation через Postman не відтворити (потрібен справжній deadlock у БД / виклик this.ping() всередині класу) — вони перевіряються тестами: RetryOnTransientFailureAspectTest, AspectProxyTest."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "keycloakUrl",
+      "value": "http://localhost:8484"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "dispatcher_token",
+      "value": ""
+    },
+    {
+      "key": "viewer_token",
+      "value": ""
+    },
+    {
+      "key": "aop_tracking",
+      "value": ""
+    },
+    {
+      "key": "aop_id",
+      "value": ""
+    },
+    {
+      "key": "race_tn",
+      "value": ""
+    },
+    {
+      "key": "race_statuses",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Токени (запустити першими)",
+      "item": [
+        {
+          "name": "1.1 Токен ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Токен отримано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('admin_token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "logistics-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "logistics-secret-123"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "admin"
+                },
+                {
+                  "key": "password",
+                  "value": "admin123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/logistics-realm/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "logistics-realm",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.2 Токен DISPATCHER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Токен отримано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('dispatcher_token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "logistics-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "logistics-secret-123"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "dispatcher"
+                },
+                {
+                  "key": "password",
+                  "value": "dispatcher123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/logistics-realm/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "logistics-realm",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.3 Токен VIEWER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Токен отримано', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('viewer_token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "logistics-client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "logistics-secret-123"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "viewer"
+                },
+                {
+                  "key": "password",
+                  "value": "viewer123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/logistics-realm/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "logistics-realm",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. @Auditable — аудит хто / що / над чим",
+      "item": [
+        {
+          "name": "2.1 POST створити (DISPATCHER) → AUDIT SHIPMENT_CREATED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('aop_tracking', 'TRK-AOP-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('aop_id', pm.response.json().id);",
+                  "console.log('Створено id =', pm.response.json().id, '→ дивись у консолі застосунку: AUDIT action=SHIPMENT_CREATED user=dispatcher');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dispatcher_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments"
+              ]
+            },
+            "description": "@Auditable(\"SHIPMENT_CREATED\") на createShipment.\n\nОчікування в консолі застосунку:\nAUDIT action=SHIPMENT_CREATED user=dispatcher method=ShipmentServiceImpl.createShipment(..) args=[CreateShipmentDto(...)]",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trackingNumber\": \"{{aop_tracking}}\",\n  \"senderLocation\": \"Київ, Хаб 1\",\n  \"destination\": \"Львів, Хаб 2\",\n  \"weight\": 120.5,\n  \"cargoType\": \"STANDARD\",\n  \"assignedDriver\": \"dispatcher\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.2 PATCH статус (DISPATCHER) → AUDIT SHIPMENT_STATUS_CHANGED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Статус змінено', () => pm.expect(pm.response.json().status).to.eql('IN_TRANSIT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dispatcher_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/{{aop_id}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments",
+                "{{aop_id}}",
+                "status"
+              ]
+            },
+            "description": "@Auditable(\"SHIPMENT_STATUS_CHANGED\") + @RetryOnTransientFailure на updateShipmentStatus.\n\nОчікування в консолі: AUDIT action=SHIPMENT_STATUS_CHANGED user=dispatcher ... args=[<id>, UpdateStatusDto(status=IN_TRANSIT)]\nRETRY не з'явиться: deadlock-у немає, метод успішний з першої спроби.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_TRANSIT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.3 PUT оновити (DISPATCHER) → AUDIT SHIPMENT_UPDATED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Пункт призначення оновлено', () => pm.expect(pm.response.json().destination).to.eql('Одеса, Хаб 3'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dispatcher_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/{{aop_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments",
+                "{{aop_id}}"
+              ]
+            },
+            "description": "@Auditable(\"SHIPMENT_UPDATED\") на updateShipment.\n\nОчікування в консолі: AUDIT action=SHIPMENT_UPDATED user=dispatcher ...",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senderLocation\": \"Київ, Хаб 1\",\n  \"destination\": \"Одеса, Хаб 3\",\n  \"weight\": 150.0,\n  \"cargoType\": \"STANDARD\",\n  \"status\": \"IN_TRANSIT\",\n  \"assignedDriver\": \"dispatcher\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.4 PATCH неіснуючий id → 404, AUDIT НЕМАЄ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "console.log('Перевір консоль застосунку: рядка AUDIT для id 999999 бути НЕ повинно');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dispatcher_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/999999/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments",
+                "999999",
+                "status"
+              ]
+            },
+            "description": "Метод кинув ShipmentNotFoundException, тому @AfterReturning НЕ спрацьовує → у консолі НЕМАЄ рядка AUDIT.\nRETRY теж немає: 404 — не тимчасова помилка, повторювати її безглуздо.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.5 POST під VIEWER → 403, AUDIT НЕМАЄ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{viewer_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments"
+              ]
+            },
+            "description": "@PreAuthorize відхиляє запит ще до виклику методу → AUDIT у консолі немає.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trackingNumber\": \"TRK-VIEWER-DENIED\",\n  \"senderLocation\": \"Київ, Хаб 1\",\n  \"destination\": \"Львів, Хаб 2\",\n  \"weight\": 120.5,\n  \"cargoType\": \"STANDARD\",\n  \"assignedDriver\": \"dispatcher\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.6 DELETE (ADMIN) → AUDIT SHIPMENT_DELETED user=admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/{{aop_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments",
+                "{{aop_id}}"
+              ]
+            },
+            "description": "@Auditable(\"SHIPMENT_DELETED\") на deleteShipment (void-метод, id видно в args).\n\nОчікування в консолі: AUDIT action=SHIPMENT_DELETED user=admin method=ShipmentServiceImpl.deleteShipment(..) args=[<id>]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. @TranslateUniqueViolation — гонка при створенні",
+      "item": [
+        {
+          "name": "3.1 POST з існуючим трек-номером → 409 (перевірка в сервісі, без аспекту)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dispatcher_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments"
+              ]
+            },
+            "description": "TRK-KYV-1001 уже є в БД. Цей 409 дає звичайна перевірка existsByTrackingNumber у сервісі, аспект тут НЕ потрібен (у консолі немає UNIQUE VIOLATION). Порівняй із 3.2.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trackingNumber\": \"TRK-KYV-1001\",\n  \"senderLocation\": \"Київ, Хаб 1\",\n  \"destination\": \"Львів, Хаб 2\",\n  \"weight\": 120.5,\n  \"cargoType\": \"STANDARD\",\n  \"assignedDriver\": \"dispatcher\"\n}"
+            }
+          }
+        },
+        {
+          "name": "3.2 ГОНКА: 10 паралельних POST одного трек-номера → один 201, решта 409, жодного 500",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 10 ОДНОЧАСНИХ POST з однаковим трек-номером.",
+                  "// Кілька запитів встигають пройти перевірку existsByTrackingNumber, і їхній INSERT падає на UNIQUE-індексі.",
+                  "// Без @TranslateUniqueViolation такі запити повернули б 500, з аспектом повертають 409.",
+                  "const N = 10;",
+                  "const tn = 'TRK-RACE-' + Date.now();",
+                  "pm.collectionVariables.set('race_tn', tn);",
+                  "const statuses = [];",
+                  "for (let i = 0; i < N; i++) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get('baseUrl') + '/api/v1/shipments',",
+                  "        method: 'POST',",
+                  "        header: {",
+                  "            'Authorization': 'Bearer ' + pm.collectionVariables.get('dispatcher_token'),",
+                  "            'Content-Type': 'application/json'",
+                  "        },",
+                  "        body: { mode: 'raw', raw: JSON.stringify({",
+                  "            trackingNumber: tn, senderLocation: 'Київ', destination: 'Львів', weight: 10, cargoType: 'STANDARD'",
+                  "        }) }",
+                  "    }, (err, res) => {",
+                  "        statuses.push(err ? 'ERR' : res.code);",
+                  "        if (statuses.length === N) {",
+                  "            pm.collectionVariables.set('race_statuses', JSON.stringify(statuses));",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const statuses = JSON.parse(pm.collectionVariables.get('race_statuses') || '[]');",
+                  "console.log('Статуси 10 паралельних POST:', statuses.join(', '));",
+                  "pm.test('Усі 10 паралельних запитів завершились', () => pm.expect(statuses.length).to.eql(10));",
+                  "pm.test('Рівно один 201 Created', () => pm.expect(statuses.filter(s => s === 201).length).to.eql(1));",
+                  "pm.test('Решта 9 — 409 Conflict', () => pm.expect(statuses.filter(s => s === 409).length).to.eql(9));",
+                  "pm.test('Жодного 500 (аспект переклав unique violation)', () => pm.expect(statuses).to.not.include(500));",
+                  "pm.test('Відправлення з цим трек-номером є в БД', () => pm.response.to.have.status(200));",
+                  "",
+                  "// Прибрати тестове відправлення (у консолі буде ще AUDIT action=SHIPMENT_DELETED user=admin)",
+                  "if (pm.response.code === 200) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get('baseUrl') + '/api/v1/shipments/' + pm.response.json().id,",
+                  "        method: 'DELETE',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('admin_token') }",
+                  "    }, () => {});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dispatcher_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/tracking/{{race_tn}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "shipments",
+                "tracking",
+                "{{race_tn}}"
+              ]
+            },
+            "description": "Pre-request script одночасно шле 10 POST з однаковим трек-номером.\n\nТі запити, що встигли пройти existsByTrackingNumber, падають на UNIQUE-індексі в БД (DataIntegrityViolationException). @TranslateUniqueViolation перетворює це на 409.\n\nУ консолі застосунку: WARN ... UNIQUE VIOLATION translated to 409: ... duplicate key value ...\n(скільки таких рядків — залежить від таймінгу; якщо 0, запусти ще раз).\n\nСам запит GET перевіряє, що в БД рівно одне відправлення, а потім видаляє його."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# ЛР7: pricing-service — власний application.yml і власний порт (shipment-service працює на 8080)
+server:
+  port: 8081
+
+spring:
+  application:
+    name: pricing-service
+
+pricing:
+  # Імітація повільного зовнішнього постачальника тарифів (видно паралельність котирування з ЛР5)
+  simulated-latency-ms: 700

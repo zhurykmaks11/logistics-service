@@ -1,0 +1,24 @@
+databaseChangeLog:
+  # ЛР6: таблиці QRTZ_* для Quartz JDBC job store.
+  # Spring Boot їх НЕ створює (spring.quartz.jdbc.initialize-schema=never) — схемою керує лише Liquibase.
+  - changeSet:
+      id: 03-create-quartz-tables
+      author: student
+      dbms: postgresql
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: qrtz_locks
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/quartz_tables_postgres.sql
+            splitStatements: true
+            endDelimiter: ";"
+            stripComments: true
+      rollback:
+        - sql:
+            sql: >
+              DROP TABLE IF EXISTS qrtz_fired_triggers, qrtz_paused_trigger_grps, qrtz_scheduler_state,
+              qrtz_locks, qrtz_simple_triggers, qrtz_cron_triggers, qrtz_simprop_triggers, qrtz_blob_triggers,
+              qrtz_triggers, qrtz_job_details, qrtz_calendars;
